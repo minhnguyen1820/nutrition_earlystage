@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nền Tảng Dinh Dưỡng Sơ Sinh (0-6 Tháng)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #FDF9F9; /* Very light, warm background */
+            color: #2F2F2F; /* Darker text for contrast */
+        }
+        .chart-container {
+            position: relative;
+            height: 300px;
+            max-height: 350px;
+            width: 100%;
+            max-width: 500px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+                max-height: 400px;
+            }
+        }
+        h1, h2 {
+            color: #E63946; /* Stronger red-pink for main headings */
+            font-weight: 800; /* Extra bold */
+        }
+        h3 {
+            color: #E25B67; /* Slightly lighter red-pink for subheadings */
+            font-weight: 700;
+        }
+        .card {
+            background-color: #FFFFFF;
+            border-radius: 1.5rem; /* Even more rounded corners */
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12); /* Pronounced, soft shadow for nổi khối */
+            padding: 2rem;
+            height: 100%;
+            transition: box-shadow 0.2s ease-in-out; /* SỬA: Bỏ 'transform' khỏi transition */
+            position: relative; /* For pop-up positioning */
+        }
+        .card:hover {
+            /* SỬA: Bỏ 'transform: translateY(-8px);' */
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.15); /* Lifted and more pronounced on hover */
+        }
+        /* THÊM MỚI: Vô hiệu hóa hover khi pop-up đang mở */
+        /* SỬA LỖI FLICKER: Khi pop-up mở, giữ nguyên trạng thái 'nâng' của thẻ card */
+        .card.popup-active {
+            /* SỬA: Bỏ 'transform: translateY(-8px);' */
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.15);
+        }
+        .gradient-header-bg {
+            background: linear-gradient(135deg, #F06292 0%, #E63946 100%); /* Pink-Red gradient */
+            color: white;
+        }
+        .gradient-footer-bg {
+             background: linear-gradient(135deg, #E63946 0%, #F06292 100%); /* Reverse gradient for footer */
+             color: white;
+        }
+        .flow-node {
+            background: linear-gradient(90deg, #E63946 0%, #F06292 100%);
+            color: white;
+            padding: 1.25rem 2rem;
+            border-radius: 1rem;
+            font-weight: 700;
+            text-align: center;
+            box-shadow: 0 6px 15px rgba(0,0,0,0.15);
+        }
+        .flow-branch {
+            background-color: #FFFFFF;
+            color: #E63946;
+            border: 2px solid #F06292; /* Stronger border for contrast */
+            padding: 1.75rem;
+            border-radius: 1rem;
+            font-weight: 600;
+            text-align: center;
+            height: 100%;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+        }
+        
+        .myth-card {
+            background-color: #FFEDF0; /* Lightest pink-red */
+            border-radius: 1.5rem;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+            padding: 1.75rem;
+            border-left: 8px solid #F06292; /* Stronger pink-red border */
+        }
+        .fact-card {
+            background-color: #FFFFFF;
+            border-radius: 1.5rem;
+            padding: 1.75rem;
+            border-left: 8px solid #4CAF50; /* Green for truth */
+            color: #2F2F2F;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+        }
+        .fact-card h4 {
+            color: #4CAF50; /* Green heading for fact */
+        }
+
+        .red-flag-card {
+            background-color: #FFF0F0; /* Lightest red for warning */
+            color: #C0392B; /* Stronger red for alert text */
+            border: 1px solid #E63946; /* Red-pink outline */
+            border-left: 8px solid #D32F2F; /* Bold red for emphasis */
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+        }
+        .golden-rule-card {
+            background-color: #FFFDEB; /* Light cream for important notes */
+            color: #A36034; /* Warm brown text */
+            border: 1px solid #FBD34D; /* Soft orange outline */
+            border-left: 8px solid #FBC02D; /* Golden yellow for emphasis */
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+        }
+        .golden-rule-card h4 {
+            color: #E65100; /* Warm orange heading */
+        }
+
+        /* Custom scrollbar for table */
+        .overflow-x-auto::-webkit-scrollbar {
+            height: 10px;
+        }
+
+        .overflow-x-auto::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        .overflow-x-auto::-webkit-scrollbar-thumb {
+            background: #F06292; /* Pink-red */
+            border-radius: 10px;
+        }
+
+        .overflow-x-auto::-webkit-scrollbar-thumb:hover {
+            background: #E63946; /* Darker pink-red */
+        }
+
+        /* Pop-up styles (for illustrative purposes, will use JS for actual pop-ups) */
+        .popup-content {
+            display: block; /* Sửa thành block để transition hoạt động, nhưng dùng visibility */
+            visibility: hidden; /* Ẩn ban đầu */
+            opacity: 0; /* Bắt đầu trong suốt */
+            position: fixed; /* ĐÃ SỬA: từ absolute -> fixed để căn giữa màn hình */
+            background-color: #fff;
+            padding: 2rem; /* Tăng padding */
+            border-radius: 1.5rem; /* Tăng bo góc */
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3); /* Sửa: Bóng mờ, sâu hơn */
+            z-index: 10;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%); /* SỬA: Bỏ scale(0.95) */
+            max-width: 90vw; /* ĐÃ THÊM: Đảm bảo không tràn viền trên màn hình nhỏ */
+            width: 550px; /* Tăng nhẹ độ rộng */
+            /* border: 2px solid #E63946; */ /* XÓA BỎ VIỀN CỨNG */
+            overflow-y: auto;
+            max-height: 90vh; /* ĐÃ SỬA: từ 80vh -> 90vh */
+            transition: opacity 0.25s ease-out, visibility 0.25s ease-out; /* SỬA: Bỏ transition của transform */
+        }
+        .popup-content.active {
+            visibility: visible; /* Hiện khi active */
+            opacity: 1; /* Hiện rõ */
+            transform: translate(-50%, -50%); /* SỬA: Bỏ scale(1) */
+        }
+        .popup-overlay {
+            display: block; /* Sửa thành block */
+            visibility: hidden; /* Ẩn ban đầu */
+            opacity: 0; /* Bắt đầu trong suốt */
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.65); /* Tăng độ mờ */
+            z-index: 9;
+            transition: opacity 0.25s ease-out, visibility 0.25s ease-out; /* THÊM: Hiệu ứng mờ dần */
+        }
+        .popup-overlay.active {
+            visibility: visible; /* Hiện khi active */
+            opacity: 1; /* Hiện rõ */
+        }
+        .close-button {
+            position: absolute;
+            top: 1rem; /* Điều chỉnh vị trí */
+            right: 1rem; /* Điều chỉnh vị trí */
+            width: 2.25rem; /* 36px */
+            height: 2.25rem; /* 36px */
+            border-radius: 9999px; /* Bo tròn */
+            background-color: #f1f1f1; /* Nền xám nhạt */
+            color: #999; /* Màu X xám */
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem; /* Kích thước X */
+            line-height: 1;
+            font-weight: 600;
+            transition: background-color 0.2s, color 0.2s;
+        }
+        .close-button:hover {
+            background-color: #E63946; /* Nền đỏ khi hover */
+            color: #fff; /* Chữ X trắng */
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header class="text-center py-16 px-4 gradient-header-bg">
+        <h1 class="text-4xl md:text-6xl font-extrabold mb-4 text-white drop-shadow-lg">NỀN TẢNG KHOA HỌC DINH DƯỠNG SƠ SINH (0-6 THÁNG)</h1>
+        <p class="text-lg md:text-xl max-w-3xl mx-auto text-white/90 font-medium">Hiểu rõ bản chất <strong>"Dịch Thể Sống"</strong> của Sữa Mẹ và các <strong>Giải Pháp Dinh Dưỡng Khoa Học (Sữa Công Thức)</strong> khi cần thiết.</p>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-24 py-20">
+
+        <section id="sua-me" class="space-y-12">
+            <h2 class="text-3xl md:text-4xl font-extrabold text-center">Phần 1: "Tiêu Chuẩn Vàng" - Sữa Mẹ Là Một "Dịch Thể Sống"</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+                <!-- THAY ĐỔI: Thêm cursor-pointer và onclick -->
+                <div class="card cursor-pointer" onclick="showPopup('popupChart1', this)">
+                    <h3 class="text-2xl mb-4 text-center">Sữa Đầu Cữ và Sữa Cuối Cữ</h3>
+                    <p class="text-center mb-6 text-gray-700 font-medium">Sữa mẹ thay đổi thành phần liên tục ngay trong một cữ bú để đáp ứng nhu cầu của bé.</p>
+                    <div class="chart-container">
+                        <canvas id="foremilkHindmilkChart"></canvas>
+                    </div>
+                </div>
+                <!-- POP-UP MỚI: Phân tích sâu Biểu đồ 1 -->
+                <div id="popupChart1" class="popup-content" onclick="popupClickHandler(event)">
+                    <span class="close-button" onclick="hidePopupHandler(event, 'popupChart1')">&times;</span>
+                    <h3 class="text-2xl font-bold mb-4 text-[#E63946]">Phân Tích Sâu: Sữa Đầu Cữ (Foremilk) và Sữa Cuối Cữ (Hindmilk)</h3>
+                    <p class="text-gray-700 text-base leading-relaxed mb-4">
+                        Biểu đồ này thể hiện <strong>"tỉ trọng tương đối"</strong>, tức là nồng độ của một thành phần <strong>bên trong chính loại sữa đó</strong>, không phải là phần trăm trên tổng lượng sữa.
+                    </p>
+                    <ul class="list-disc list-outside pl-5 space-y-3 text-gray-700 text-base">
+                        <li>
+                            <strong>Sữa Đầu Cữ (Foremilk):</strong> Là lượng sữa bé bú được trong vài phút đầu.
+                            <ul class="list-decimal list-outside pl-6 mt-2 space-y-1 text-sm">
+                                <li><strong>Chức năng chính:</strong> Giải khát.</li>
+                                <li><strong>Nước (Rất cao, ~90%):</strong> Cung cấp nước cho bé.</li>
+                                <li><strong>Đường Lactose (Cao):</strong> Cung cấp năng lượng nhanh cho não bộ.</li>
+                                <li><strong>Chất béo (Thấp):</strong> Nồng độ chất béo thấp.</li>
+                            </ul>
+                        </li>
+                        <li>
+                            <strong>Sữa Cuối Cữ (Hindmilk):</strong> Là lượng sữa tiết ra ở cuối cữ bú, đặc hơn.
+                             <ul class="list-decimal list-outside pl-6 mt-2 space-y-1 text-sm">
+                                <li><strong>Chức năng chính:</strong> Tăng cân và no lâu.</li>
+                                <li><strong>Nước (Thấp hơn):</strong> Sữa cô đặc hơn.</li>
+                                <li><strong>Chất béo (Rất cao):</strong> Nồng độ chất béo có thể cao gấp 2-5 lần sữa đầu. Đây là nguồn calo chính giúp bé tăng trưởng.</li>
+                            </ul>
+                        </li>
+                    </ul>
+                    <p class="text-gray-700 text-base leading-relaxed mt-4 font-bold text-[#E63946]">
+                        <i class="fas fa-exclamation-triangle mr-2"></i>Kết luận về "Tổng Dinh Dưỡng":
+                    </p>
+                    <p class="text-gray-700 text-base leading-relaxed mt-2">
+                        Một cữ bú "hoàn chỉnh" là khi bé bú đủ lâu để nhận được <strong>cả hai</strong> loại sữa, đặc biệt là sữa cuối giàu chất béo. Nếu bé chỉ bú "lắt nhắt" (chỉ bú sữa đầu), bé có thể nhận đủ đường (gây no giả, đầy hơi) nhưng lại thiếu hụt calo từ chất béo, dẫn đến chậm tăng cân.
+                    </p>
+                </div>
+
+                <!-- THAY ĐỔI: Thêm cursor-pointer và onclick -->
+                <div class="card cursor-pointer" onclick="showPopup('popupChart2', this)">
+                    <h3 class="text-2xl mb-4 text-center">Sự Thay Đổi Của Sữa Mẹ Theo Giai Đoạn</h3>
+                    <p class="text-center mb-6 text-gray-700 font-medium">Thành phần sữa mẹ thay đổi <strong>"vĩ mô"</strong> theo từng độ tuổi phát triển của bé.</p>
+                    <div class="chart-container">
+                        <canvas id="milkStagesChart"></canvas>
+                    </div>
+                </div>
+                <!-- POP-UP MỚI: Phân tích sâu Biểu đồ 2 -->
+                 <div id="popupChart2" class="popup-content" onclick="popupClickHandler(event)">
+                    <span class="close-button" onclick="hidePopupHandler(event, 'popupChart2')">&times;</span>
+                    <h3 class="text-2xl font-bold mb-4 text-[#E63946]">Phân Tích Sâu: Các Giai Đoạn Chuyển Tiếp Của Sữa Mẹ</h3>
+                    <p class="text-gray-700 text-base leading-relaxed mb-4">
+                        Biểu đồ thể hiện sự thay đổi "vĩ mô" về nồng độ các thành phần chính khi sữa mẹ thích ứng với nhu cầu phát triển của bé.
+                    </p>
+                    <ul class="list-decimal list-outside pl-5 space-y-3 text-gray-700 text-base">
+                        <li>
+                            <strong>Giai đoạn 1: Sữa Non (Colostrum - Ngày 1-5):</strong> Được mệnh danh là "vàng lỏng". Nồng độ <strong>Kháng thể (IgA)</strong> và <strong>Protein</strong> (dễ tiêu hóa) cao vượt trội. Chức năng chính là "tráng" ruột, cung cấp miễn dịch thụ động, hoạt động như "vaccine tự nhiên" đầu đời. Năng lượng (chất béo, đường) thấp nhưng hoàn toàn phù hợp với dạ dày siêu nhỏ (5-7ml) của bé.
+                        </li>
+                        <li>
+                            <strong>Giai đoạn 2: Sữa Chuyển Tiếp (Transitional Milk - Ngày 6-14):</strong> Sữa "về" ồ ạt. Nồng độ kháng thể và protein bị "pha loãng" và giảm xuống. Ngược lại, nồng độ <strong>Chất béo</strong> và <strong>Đường Lactose</strong> (năng lượng) tăng vọt để đáp ứng nhu cầu tăng trưởng cực nhanh của bé trong giai đoạn này.
+                        </li>
+                        <li>
+                            <strong>Giai đoạn 3: Sữa Vĩnh Viễn (Mature Milk - Từ ~Ngày 15):</strong> Thành phần sữa ổn định, cân bằng hoàn hảo giữa năng lượng (béo, đường) và các yếu tố bảo vệ (kháng thể, protein).
+                        </li>
+                         <li>
+                            <strong>Giai đoạn 4: Sữa Giai Đoạn Kéo Dài (sau 6-12 tháng):</strong> Khi bé bắt đầu ăn dặm và bú ít cữ lại, lượng sữa giảm, khiến sữa cô đặc hơn. Nồng độ các yếu tố miễn dịch (Kháng thể, Lactoferrin) <strong>tăng trở lại</strong>, cung cấp giá trị bảo vệ rất cao cho trẻ biết đi.
+                        </li>
+                    </ul>
+                    <div class="card golden-rule-card text-left mt-5 p-4">
+                        <h4 class="text-xl font-bold mb-2 text-orange-700"><i class="fas fa-exclamation-circle mr-2"></i>Sự "Thiếu Hụt" Tương Đối & Khuyến Nghị Bổ Sung</h4>
+                        <p class="text-sm text-gray-700 font-medium mb-3">Sữa mẹ là hoàn hảo, nhưng ở một số vi chất, nhu cầu của bé phát triển nhanh hơn khả năng cung cấp của sữa. Đây là lý do cho các khuyến nghị y tế:</p>
+                        <ul class="list-disc list-outside pl-5 space-y-2 text-sm text-gray-700 font-medium">
+                            <li><strong>Vitamin D:</strong> Sữa mẹ có <strong>rất ít</strong> Vitamin D. Viện Hàn lâm Nhi khoa Hoa Kỳ (AAP) khuyến nghị bổ sung <strong>400 IU Vitamin D/ngày</strong> cho TẤT CẢ trẻ bú mẹ hoàn toàn, ngay từ vài ngày sau sinh.</li>
+                            <li><strong>Sắt (Iron):</strong> Sữa mẹ có Sắt (dạng dễ hấp thu) nhưng <strong>hàm lượng thấp</strong>. Lượng Sắt dự trữ của bé (nhận từ trong bụng mẹ) sẽ <strong>cạn kiệt</strong> vào khoảng 4-6 tháng tuổi. Đây là lý do chính của việc <strong>bắt đầu ăn dặm (Phần 2)</strong> lúc 6 tháng: để bổ sung Sắt từ thực phẩm (như thịt đỏ, ngũ cốc). Trẻ sinh non có thể cần bổ sung Sắt sớm hơn theo chỉ định.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <h3 class="text-2xl md:text-3xl font-extrabold text-center mb-10">4 Giá Trị Nổi Bật Của Sữa Mẹ</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                    <!-- Pop-up for 1. Giá Trị Cảm Quan & Thích Ứng --><div class="card cursor-pointer" onclick="showPopup('popup1', this)">
+                        <div class="text-center text-5xl mb-4 text-[#F06292]"><i class="fas fa-cookie-bite"></i></div>
+                        <h4 class="text-xl font-bold mb-2 text-center text-[#E63946]">1. Giá Trị Cảm Quan & Thích Ứng</h4>
+                        <p class="text-sm text-gray-700 font-medium">Hương vị (mùi, vị) thay đổi theo chế độ ăn của mẹ. Điều này giúp bé <strong>"học hỏi"</strong> mùi vị (Flavor Learning) và dễ chấp nhận ăn dặm sau này.</p>
+                        <div id="popup1" class="popup-content" onclick="popupClickHandler(event)">
+                            <span class="close-button" onclick="hidePopupHandler(event, 'popup1')">&times;</span>
+                            <h3 class="text-2xl font-bold mb-4 text-[#E63946]">1. Giá Trị Cảm Quan & Thích Ứng Chi Tiết</h3>
+                            <p class="text-gray-700 text-base leading-relaxed mb-4">
+                                Sữa mẹ không chỉ là dinh dưỡng mà còn là một trải nghiệm giác quan phong phú. Hương vị và mùi của sữa mẹ thay đổi liên tục tùy thuộc vào chế độ ăn của người mẹ.
+                            </p>
+                            <ul class="list-disc list-outside pl-5 space-y-2 text-gray-700 text-base">
+                                <li>Khi mẹ ăn các loại thực phẩm khác nhau, các phân tử hương vị sẽ đi vào sữa và được bé tiếp nhận. Quá trình này được gọi là <strong>"Flavor Learning"</strong> – một hình thức giáo dục khẩu vị sớm cho trẻ.</li>
+                                <li>Việc tiếp xúc sớm với đa dạng mùi vị giúp bé làm quen, ít kén chọn hơn và dễ dàng chấp nhận các loại thực phẩm mới khi bước vào giai đoạn ăn dặm.</li>
+                            </ul>
+                            <p class="text-gray-700 text-base leading-relaxed mt-4">
+                                Đây là một lợi thế độc đáo, giúp hình thành thói quen ăn uống lành mạnh và đa dạng cho trẻ trong tương lai.
+                            </p>
+                        </div>
+                    </div>
+                    
+                    <!-- Pop-up for 2. Giá Trị Miễn Dịch --><div class="card cursor-pointer" onclick="showPopup('popup2', this)">
+                        <div class="text-center text-5xl mb-4 text-[#F06292]"><i class="fas fa-shield-alt"></i></div>
+                        <h4 class="text-xl font-bold mb-2 text-center text-[#E63946]">2. Giá Trị Miễn Dịch</h4>
+                        <p class="text-sm text-gray-700 font-medium">Cung cấp <strong>Kháng Thể (IgA)</strong> "tráng" niêm mạc ruột (miễn dịch thụ động) và <strong>Tế Bào Bạch Cầu Sống</strong> (miễn dịch chủ động) để tiêu diệt mầm bệnh.</p>
+                        <div id="popup2" class="popup-content" onclick="popupClickHandler(event)">
+                            <span class="close-button" onclick="hidePopupHandler(event, 'popup2')">&times;</span>
+                            <h3 class="text-2xl font-bold mb-4 text-[#E63946]">2. Giá Trị Miễn Dịch Chi Tiết</h3>
+                            <p class="text-gray-700 text-base leading-relaxed mb-4">
+                                Sữa mẹ là một lá chắn bảo vệ mạnh mẽ, cung cấp cả miễn dịch thụ động và chủ động:
+                            </p>
+                            <ul class="list-disc list-outside pl-5 space-y-3 text-gray-700 text-base">
+                                <li>
+                                    <strong>Miễn Dịch Thụ Động (Lá chắn):</strong> Cung cấp một lượng lớn <strong>Kháng Thể IgA tiết</strong> (sIgA). Kháng thể này "tráng" niêm mạc ruột, tạo thành một lớp "áo giáp" ngăn chặn vi khuẩn và virus bám vào thành ruột, giảm nguy cơ nhiễm trùng.
+                                </li>
+                                <li>
+                                    <strong>Miễn Dịch Chủ Động (Huấn luyện):</strong> Chứa <strong>Tế Bào Bạch Cầu Sống</strong> (như đại thực bào, bạch huyết bào) có khả năng trực tiếp tiêu diệt mầm bệnh. Các tế bào này cũng giúp "huấn luyện" và tăng cường hệ miễn dịch non nớt của trẻ.
+                                </li>
+                            </ul>
+                            <p class="text-gray-700 text-base leading-relaxed mt-4">
+                                Sự kết hợp này làm cho sữa mẹ trở thành một "vaccine tự nhiên" trong giai đoạn đầu đời.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Pop-up for 3. Giá Trị Sinh Học --><div class="card cursor-pointer" onclick="showPopup('popup3', this)">
+                        <div class="text-center text-5xl mb-4 text-[#F06292]"><i class="fas fa-dna"></i></div>
+                        <h4 class="text-xl font-bold mb-2 text-center text-[#E63946]">3. Giá Trị Sinh Học</h4>
+                        <p class="text-sm text-gray-700 font-medium">Chứa các enzyme kháng khuẩn như <strong>Lactoferrin</strong> (ức chế vi khuẩn) và <strong>Hormone</strong> (như Melatonin ban đêm) giúp bé điều chỉnh giấc ngủ.</p>
+                        <div id="popup3" class="popup-content" onclick="popupClickHandler(event)">
+                            <span class="close-button" onclick="hidePopupHandler(event, 'popup3')">&times;</span>
+                            <h3 class="text-2xl font-bold mb-4 text-[#E63946]">3. Giá Trị Sinh Học Chi Tiết</h3>
+                            <p class="text-gray-700 text-base leading-relaxed mb-4">
+                                Sữa mẹ là một hỗn hợp sinh học phức tạp, chứa nhiều thành phần hoạt tính độc đáo:
+                            </p>
+                            <ul class="list-disc list-outside pl-5 space-y-3 text-gray-700 text-base">
+                                <li>
+                                    <strong>Enzyme Kháng Khuẩn:</strong> Chứa <strong>Lactoferrin</strong>, một protein "giành" lấy Sắt (thức ăn của vi khuẩn), làm ức chế sự sinh sôi của vi khuẩn gây bệnh. Nó cũng có đặc tính chống viêm và điều hòa miễn dịch.
+                                </li>
+                                <li>
+                                    <strong>Hormone & Yếu Tố Tăng Trưởng:</strong> Nồng độ <strong>Melatonin</strong> (hormone điều hòa giấc ngủ) cao hơn trong sữa mẹ vào ban đêm, giúp bé điều hòa nhịp sinh học. Các yếu tố tăng trưởng (như EGF) giúp phát triển và sửa chữa niêm mạc ruột non nớt của bé.
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Pop-up for 4. Giá Trị Vi Sinh --><div class="card cursor-pointer" onclick="showPopup('popup4', this)">
+                        <div class="text-center text-5xl mb-4 text-[#F06292]"><i class="fas fa-bacteria"></i></div>
+                        <h4 class="text-xl font-bold mb-2 text-center text-[#E63946]">4. Giá Trị Vi Sinh</h4>
+                        <p class="text-sm text-gray-700 font-medium">Cung cấp <strong>HMO</strong> (thức ăn nuôi lợi khuẩn) và <strong>Probiotics</strong> (lợi khuẩn sống), trực tiếp "gieo mầm" hệ vi sinh đường ruột khỏe mạnh cho bé.</p>
+                        <div id="popup4" class="popup-content" onclick="popupClickHandler(event)">
+                            <span class="close-button" onclick="hidePopupHandler(event, 'popup4')">&times;</span>
+                            <h3 class="text-2xl font-bold mb-4 text-[#E63946]">4. Giá Trị Vi Sinh Chi Tiết</h3>
+                            <p class="text-gray-700 text-base leading-relaxed mb-4">
+                                Sữa mẹ đóng vai trò "gieo mầm" và "nuôi dưỡng" hệ vi sinh đường ruột (microbiome) khỏe mạnh:
+                            </p>
+                            <ul class="list-disc list-outside pl-5 space-y-3 text-gray-700 text-base">
+                                <li>
+                                    <strong>HMOs (Prebiotics - Thức ăn):</strong> Là Human Milk Oligosaccharides, một loại carbohydrate phức tạp. Bé không tiêu hóa được HMOs, nhưng chúng là thức ăn ưu việt cho các lợi khuẩn (như Bifidobacteria), giúp chúng phát triển mạnh mẽ.
+                                </li>
+                                <li>
+                                    <strong>Probiotics (Lợi khuẩn sống):</strong> Sữa mẹ chứa trực tiếp các chủng lợi khuẩn sống. Những lợi khuẩn này được truyền từ mẹ sang bé, trực tiếp "gieo mầm" và thiết lập một hệ vi sinh vật đa dạng, khỏe mạnh ngay từ đầu.
+                                </li>
+                            </ul>
+                            <p class="text-gray-700 text-base leading-relaxed mt-4">
+                                Sự kết hợp Synbiotic (Prebiotic + Probiotic) này đặt nền tảng cho sức khỏe tiêu hóa và miễn dịch lâu dài.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="khi-can-sct" class="space-y-12">
+            <h2 class="text-3xl md:text-4xl font-extrabold text-center">Phần 2: Các Tình Huống Cần Hỗ Trợ Dinh Dưỡng Bổ Sung</h2>
+            <p class="text-lg max-w-3xl mx-auto text-center text-gray-700 font-medium"><strong>Sữa Công Thức</strong> là một giải pháp khoa học, không phải là "thất bại". Nó cần thiết trong các trường hợp đời sống và y tế cụ thể để đảm bảo bé phát triển toàn diện.</p>
+
+            <div class="space-y-10">
+                <div class="text-center">
+                    <div class="flow-node inline-block px-10 py-4">CÁC NHÓM NGUYÊN NHÂN CẦN BỔ SUNG SỮA CÔNG THỨC</div>
+                </div>
+
+                <div class="flex justify-center items-center">
+                    <div class="w-1.5 h-16 bg-[#E63946] rounded-full shadow"></div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-10">
+                    
+                    <!-- Pop-up for 1. Tình Huống Đời Sống --><div class="flex flex-col items-center">
+                        <div class="w-1.5 h-10 bg-[#E63946] md:hidden"></div>
+                        <div class="flow-branch w-full relative cursor-pointer" onclick="showPopup('popupLS', this)">
+                            <div class="absolute -top-5 left-1/2 -translate-x-1/2 gradient-header-bg text-white rounded-full h-10 w-10 flex items-center justify-center text-base font-bold shadow-md">1</div>
+                            <h4 class="text-xl mb-3 mt-4 text-[#E63946]">Tình Hu huống Đời Sống</h4>
+                            <ul class="text-sm text-left list-disc list-inside space-y-1 text-gray-700 font-normal">
+                                <li>Mẹ ít sữa do stress, cơ địa.</li>
+                                <li>Mẹ chuẩn bị đi làm lại.</li>
+                                <li>Sữa về chậm (thiếu hụt calo).</li>
+                            </ul>
+                             <div id="popupLS" class="popup-content" onclick="popupClickHandler(event)">
+                                <span class="close-button" onclick="hidePopupHandler(event, 'popupLS')">&times;</span>
+                                <h3 class="text-2xl font-bold mb-4 text-[#E63946]">Các Tình Huống Đời Sống Cần Hỗ Trợ Dinh Dưỡng Bổ Sung</h3>
+                                <p class="text-gray-700 text-base leading-relaxed mb-4">
+                                    Việc bổ sung là một giải pháp hợp lý khi các tình huống thực tế ảnh hưởng đến khả năng cung cấp sữa mẹ:
+                                </p>
+                                <ul class="list-disc list-outside pl-5 space-y-3 text-gray-700 text-base">
+                                    <li>
+                                        <strong>Căng thẳng hoặc cơ địa:</strong> Stress, thiếu ngủ, hoặc một số yếu tố cơ địa có thể làm giảm sản lượng sữa tạm thời hoặc lâu dài.
+                                    </li>
+                                    <li>
+                                        <strong>Mẹ đi làm lại:</strong> Áp lực công việc và sự gián đoạn cữ bú/hút sữa khiến việc duy trì 100% sữa mẹ trở nên khó khăn.
+                                    </li>
+                                    <li>
+                                        <strong>Sữa về chậm sau sinh:</strong> Đặc biệt sau sinh mổ hoặc ở một số mẹ, sữa về chậm có thể khiến bé bị thiếu hụt calo trong những ngày đầu quan trọng.
+                                    </li>
+                                </ul>
+                                <p class="text-gray-700 text-base leading-relaxed mt-4">
+                                    Bổ sung dinh dưỡng giúp đảm bảo bé nhận đủ năng lượng để phát triển mà không gây thêm áp lực cho mẹ.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Pop-up for 2. Tình Huống Y Tế (Từ Mẹ) --><div class="flex flex-col items-center">
+                        <div class="w-1.5 h-10 bg-[#E63946] md:hidden"></div>
+                        <div class="flow-branch w-full relative cursor-pointer" onclick="showPopup('popupYT', this)">
+                            <div class="absolute -top-5 left-1/2 -translate-x-1/2 gradient-header-bg text-white rounded-full h-10 w-10 flex items-center justify-center text-base font-bold shadow-md">2</div>
+                            <h4 class="text-xl mb-3 mt-4 text-[#E63946]">Tình Huống Y Tế (Từ Mẹ)</h4>
+                            <ul class="text-sm text-left list-disc list-inside space-y-1 text-gray-700 font-normal">
+                                <li>Mẹ dùng thuốc chống chỉ định (hóa trị, HIV...).</li>
+                                <li>Viêm vú, áp-xe (sữa có vị mặn).</li>
+                                <li>Rối loạn nội tiết (PCOS, suy giáp).</li>
+                                <li>Sinh mổ (sữa về chậm, ảnh hưởng vi sinh).</li>
+                            </ul>
+                            <div id="popupYT" class="popup-content" onclick="popupClickHandler(event)">
+                                <span class="close-button" onclick="hidePopupHandler(event, 'popupYT')">&times;</span>
+                                <h3 class="text-2xl font-bold mb-4 text-[#E63946]">Các Tình Huống Y Tế (Từ Mẹ) Cần Hỗ Trợ Dinh Dưỡng Bổ Sung</h3>
+                                <p class="text-gray-700 text-base leading-relaxed mb-4">
+                                    Một số tình trạng sức khỏe hoặc phương pháp điều trị của mẹ bắt buộc phải sử dụng dinh dưỡng bổ sung:
+                                </p>
+                                <ul class="list-disc list-outside pl-5 space-y-3 text-gray-700 text-base">
+                                    <li>
+                                        <strong>Mẹ dùng thuốc chống chỉ định:</strong> Các thuốc điều trị (như hóa trị, một số thuốc tâm thần, phóng xạ) có thể đi qua sữa và gây hại cho bé.
+                                    </li>
+                                    <li>
+                                        <strong>Mắc bệnh truyền nhiễm:</strong> Trong một số trường hợp như mẹ nhiễm HIV (ở nơi không có điều trị dự phòng), việc cho con bú không được khuyến nghị.
+                                    </li>
+                                    <li>
+                                        <strong>Viêm vú nặng hoặc áp-xe:</strong> Tình trạng viêm nhiễm nặng có thể làm thay đổi vị sữa (mặn) hoặc gây đau đớn tột độ, khiến việc cho bú tạm thời không khả thi.
+                                    </li>
+                                    <li>
+                                        <strong>Rối loạn nội tiết:</strong> Các tình trạng như Hội chứng buồng trứng đa nang (PCOS) hoặc suy giáp có thể ảnh hưởng trực tiếp đến khả năng sản xuất đủ sữa.
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Pop-up for 3. Nhu Cầu Đặc Biệt (Từ Bé) --><div class="flex flex-col items-center">
+                        <div class="w-1.5 h-10 bg-[#E63946] md:hidden"></div>
+                        <div class="flow-branch w-full relative cursor-pointer" onclick="showPopup('popupNB', this)">
+                            <div class="absolute -top-5 left-1/2 -translate-x-1/2 gradient-header-bg text-white rounded-full h-10 w-10 flex items-center justify-center text-base font-bold shadow-md">3</div>
+                            <h4 class="text-xl mb-3 mt-4 text-[#E63946]">Nhu Cầu Đặc Biệt (Từ Bé)</h4>
+                            <ul class="text-sm text-left list-disc list-inside space-y-1 text-gray-700 font-normal">
+                                <li>Bé sinh non (cần sữa cao năng lượng, MCTs).</li>
+                                <li>Dị ứng đạm bò (cần sữa thủy phân eHF).</li>
+                                <li>Bất dung nạp Lactose (cần sữa Lactose-Free).</li>
+                            </ul>
+                            <div id="popupNB" class="popup-content" onclick="popupClickHandler(event)">
+                                <span class="close-button" onclick="hidePopupHandler(event, 'popupNB')">&times;</span>
+                                <h3 class="text-2xl font-bold mb-4 text-[#E63946]">Nhu Cầu Dinh Dưỡng Đặc Biệt Từ Bé Cần Sữa Công Thức</h3>
+                                <p class="text-gray-700 text-base leading-relaxed mb-4">
+                                    Một số trẻ sơ sinh có các tình trạng y tế đặc biệt, cần các giải pháp dinh dưỡng được điều chế riêng:
+                                </p>
+                                <ul class="list-disc list-outside pl-5 space-y-3 text-gray-700 text-base">
+                                    <li>
+                                        <strong>Bé sinh non/nhẹ cân:</strong> Cần nhu cầu năng lượng và protein cao hơn để "bắt kịp đà tăng trưởng". Sữa công thức cho bé sinh non (cao năng lượng, giàu MCTs) thường được chỉ định.
+                                    </li>
+                                    <li>
+                                        <strong>Dị ứng đạm sữa bò (CMPA):</strong> Hệ miễn dịch của bé phản ứng với protein trong sữa. Bé cần sữa công thức <strong>thủy phân hoàn toàn (eHF)</strong> hoặc <strong>sữa từ acid amin (AAF)</strong>, nơi protein đã được "cắt nhỏ" hoàn toàn.
+                                    </li>
+                                    <li>
+                                        <strong>Bất dung nạp Lactose:</strong> Bé thiếu enzyme Lactase để tiêu hóa đường Lactose (gây tiêu chảy, đầy hơi). Bé cần sữa công thức <strong>không chứa Lactose (Lactose-Free)</strong>.
+                                    </li>
+                                </ul>
+                                <p class="text-gray-700 text-base leading-relaxed mt-4">
+                                    Việc chẩn đoán và lựa chọn loại sữa đặc trị này phải được thực hiện dưới sự hướng dẫn của bác sĩ.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="canh-bao" class="space-y-12">
+            <h2 class="text-3xl md:text-4xl font-extrabold text-center">Phần 3: Các "Cờ Đỏ" Cảnh Báo Sữa Mẹ Không Đủ / Không Hợp</h2>
+            <p class="text-lg max-w-3xl mx-auto text-center text-gray-700 font-medium">Đây là các dấu hiệu <strong>"cờ đỏ" (red flags)</strong> cho thấy bé đang gặp vấn đề dinh dưỡng nghiêm trọng, cần can thiệp <strong>giải pháp (SCT)</strong> ngay lập tức.</p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                <div class="card red-flag-card text-center">
+                    <div class="text-4xl mb-3 text-red-600"><i class="fas fa-weight"></i></div>
+                    <h4 class="text-xl font-bold mb-2 text-red-800">1. Tăng Cân</h4>
+                    <p class="text-center text-lg font-bold text-red-700"><strong>KHÔNG TĂNG CÂN</strong></p>
+                    <p class="text-center text-sm mt-1 text-red-600 font-medium">hoặc sụt cân sau 14 ngày tuổi, hoặc tăng <strong>&lt; 150g/tuần</strong>.</p>
+                </div>
+                <div class="card red-flag-card text-center">
+                    <div class="text-4xl mb-3 text-red-600"><i class="fas fa-toilet"></i></div>
+                    <h4 class="text-xl font-bold mb-2 text-red-800">2. Số Lượng Tã</h4>
+                    <p class="text-center text-lg font-bold text-red-700"><strong>ÍT HƠN 6 TÃ ƯỚT</strong></p>
+                    <p class="text-center text-sm mt-1 text-red-600 font-medium">trong 24 giờ (sau 5 ngày tuổi). Nước tiểu vàng sậm, nặng mùi.</p>
+                </div>
+                <div class="card red-flag-card text-center">
+                    <div class="text-4xl mb-3 text-red-600"><i class="fas fa-poo"></i></div>
+                    <h4 class="text-xl font-bold mb-2 text-red-800">3. Dấu Hiệu Tiêu Hóa</h4>
+                    <p class="text-center text-lg font-bold text-red-700"><strong>PHÂN CÓ MÁU / NHẦY</strong></p>
+                    <p class="text-center text-sm mt-1 text-red-600 font-medium">Đây là dấu hiệu <strong>"vàng"</strong> của dị ứng hoặc viêm đại tràng.</p>
+                </div>
+                <div class="card red-flag-card text-center">
+                    <div class="text-4xl mb-3 text-red-600"><i class="fas fa-bed"></i></div>
+                    <h4 class="text-xl font-bold mb-2 text-red-800">4. Hành Vi</h4>
+                    <p class="text-center text-lg font-bold text-red-700"><strong>BÉ NGỦ LI BÌ</strong></p>
+                    <p class="text-center text-sm mt-1 text-red-600 font-medium">Mệt mỏi, khó đánh thức để bú. Đây là dấu hiệu bé hết năng lượng.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="myth-busting" class="space-y-12">
+            <h2 class="text-3xl md:text-4xl font-extrabold text-center">Phần 4: Phá Vỡ Các Lầm Tưởng Phổ Biến Về Sữa Công Thức</h2>
+            <p class="text-lg max-w-3xl mx-auto text-center text-gray-700 font-medium">Kiến thức khoa học nền tảng giúp hiểu rõ bản chất và xử lý các rào cản tâm lý khi tư vấn.</p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div>
+                    <div class="myth-card mb-6">
+                        <div class="flex items-center mb-3">
+                            <div class="text-3xl text-red-500 mr-3"><i class="fas fa-times-circle"></i></div>
+                            <h4 class="text-xl font-bold text-[#E63946]">Lầm Tưởng 1:</h4>
+                        </div>
+                        <p class="font-bold text-gray-800 text-lg">"Dùng sữa công thức làm bé <strong>BỎ BÚ MẸ</strong>?"</p>
+                    </div>
+                    <div class="fact-card">
+                        <div class="flex items-center mb-3">
+                            <div class="text-3xl text-green-500 mr-3"><i class="fas fa-check-circle"></i></div>
+                            <h4 class="text-xl font-bold text-green-700">Sự Thật Khoa Học:</h4>
+                        </div>
+                        <p class="text-base text-gray-700 font-medium">Vấn đề không nằm ở *sữa* mà ở <strong>"cơ chế mút"</strong>. Bé bị "nhầm lẫn núm vú" vì bú bình quá dễ so với bú mẹ. <br><strong>Giải pháp:</strong> Dùng núm ty chảy chậm nhất (size S) và kỹ thuật <strong>"Paced Bottle Feeding"</strong> (giữ bình nằm ngang) để mô phỏng nhịp bú mẹ.</p>
+                    </div>
+                </div>
+                <div>
+                    <div class="myth-card mb-6">
+                        <div class="flex items-center mb-3">
+                            <div class="text-3xl text-red-500 mr-3"><i class="fas fa-times-circle"></i></div>
+                            <h4 class="text-xl font-bold text-[#E63946]">Lầm Tưởng 2:</h4>
+                        </div>
+                        <p class="font-bold text-gray-800 text-lg">"Dùng sữa công thức làm <strong>MẸ MẤT SỮA</strong>?"</p>
+                    </div>
+                    <div class="fact-card">
+                        <div class="flex items-center mb-3">
+                            <div class="text-3xl text-green-500 mr-3"><i class="fas fa-check-circle"></i></div>
+                            <h4 class="text-xl font-bold text-green-700">Sự Thật Khoa Học:</h4>
+                        </div>
+                        <p class="text-base text-gray-700 font-medium">Cơ thể mẹ hoạt động theo cơ chế <strong>"Cung - Cầu"</strong>. Nếu mẹ dùng sữa công thức *thay thế* 1 cữ bú mà *không hút sữa ra*, não sẽ hiểu là "không có nhu cầu" và giảm sản xuất.<br><strong>Giải pháp:</strong> Phải hút sữa ra tại cữ bé bú bình để duy trì nguồn sữa mẹ.</p>
+                    </div>
+                </div>
+                <div>
+                    <div class="myth-card mb-6">
+                        <div class="flex items-center mb-3">
+                            <div class="text-3xl text-red-500 mr-3"><i class="fas fa-times-circle"></i></div>
+                            <h4 class="text-xl font-bold text-[#E63946]">Lầm Tưởng 3:</h4>
+                        </div>
+                        <p class="font-bold text-gray-800 text-lg">"Bé bú mẹ bị <strong>TÁO BÓN</strong> khi dùng sữa công thức?"</p>
+                    </div>
+                    <div class="fact-card">
+                        <div class="flex items-center mb-3">
+                            <div class="text-3xl text-green-500 mr-3"><i class="fas fa-check-circle"></i></div>
+                            <h4 class="text-xl font-bold text-green-700">Sự Thật Khoa Học:</h4>
+                        </div>
+                        <p class="text-base text-gray-700 font-medium">Hệ tiêu hóa cần 1-2 tuần để thích nghi. Phân bé *đặc lại* (do đạm Casein trong sữa công thức) là <strong>BÌNH THƯỜNG</strong>, không phải táo bón. <br><strong>Giải pháp:</strong> Chỉ lo lắng khi phân <strong>khô cứng, vón cục</strong> như phân dê, cần tham vấn chuyên gia.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <section id="chon-sct" class="space-y-12">
+            <h2 class="text-3xl md:text-4xl font-extrabold text-center">Phần 5: Hướng Dẫn Tư Vấn Khi Cần Phối Hợp Sữa Công Thức</h2>
+            
+            <div>
+                <h3 class="text-2xl md:text-3xl font-extrabold text-center mb-8">3 Lưu Ý "Vàng" Khi Chọn Sữa Công Thức Dùng Kèm Sữa Mẹ</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <div class="card golden-rule-card text-center">
+                        <div class="text-4xl mb-3 text-orange-600"><i class="fas fa-utensils"></i></div>
+                        <h4 class="text-xl font-bold mb-2 text-orange-700">1. VỊ GIÁC (Vị Sữa)</h4>
+                        <p class="text-center text-base text-gray-700 font-medium">Ưu tiên các dòng có <strong>vị thanh nhạt</strong>, gần giống sữa mẹ nhất để bé chấp nhận cả hai nguồn sữa và <strong>không bỏ ti mẹ</strong>.</p>
+                    </div>
+                    <div class="card golden-rule-card text-center">
+                        <div class="text-4xl mb-3 text-orange-600"><i class="fas fa-stomach"></i></div>
+                        <h4 class="text-xl font-bold mb-2 text-orange-700">2. TIÊU HÓA (Cấu Trúc)</h4>
+                        <p class="text-center text-base text-gray-700 font-medium">Ưu tiên các dòng <strong>"dễ tiêu hóa"</strong> (giống đạm Whey của sữa mẹ) như: bổ sung <strong>chất xơ (FOS/GOS), lợi khuẩn (Probiotics)</strong>, đạm A2, hoặc đạm thủy phân một phần (HA/pHP).</p>
+                    </div>
+                    <div class="card golden-rule-card text-center">
+                        <div class="text-4xl mb-3 text-orange-600"><i class="fas fa-chart-line"></i></div>
+                        <h4 class="text-xl font-bold mb-2 text-orange-700">3. DINH DƯỠNG (Chất Lượng)</h4>
+                        <p class="text-center text-base text-gray-700 font-medium">Kiểm tra các dưỡng chất <strong>"vàng"</strong> cho phát triển mà mẹ lo lắng, như <strong>DHA/ARA</strong> (trí não), <strong>Lutein</strong> (mắt), và <strong>Canxi/Vitamin D</strong>.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <h3 class="text-2xl md:text-3xl font-extrabold text-center mb-8">Bảng Tra Cứu Nhanh Nhu Cầu Dinh Dưỡng (0-6 Tháng)</h3>
+                <div class="card w-full max-w-5xl mx-auto overflow-x-auto p-0">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-gray-50 border-b-2 border-[#E63946]">
+                                <th class="py-4 px-6 text-sm font-bold text-[#E63946]">Nhu Cầu Phổ Biến</th>
+                                <th class="py-4 px-6 text-sm font-bold text-[#E63946]">Thành Phần Dinh Dưỡng Cần Lưu Ý</th>
+                                <th class="py-4 px-6 text-sm font-bold text-[#E63946]">Khuyến Nghị Khoa Học (Tham khảo)</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100">
+                            <tr>
+                                <td class="py-4 px-6 font-bold text-gray-800">1. Tiêu Hóa Khỏe ("Sữa Mát")</td>
+                                <td class="py-4 px-6 text-sm text-gray-700 font-medium">Prebiotics (FOS, GOS), Probiotics (Lợi khuẩn), Đạm A2, Đạm thủy phân 1 phần (pHP)</td>
+                                <td class="py-4 px-6 text-sm text-gray-700 font-medium">Tỉ lệ Whey/Casein gần 60/40. GOS/FOS ~0.4-0.8 g/100ml.</td>
+                            </tr>
+                            <tr>
+                                <td class="py-4 px-6 font-bold text-gray-800">2. Tăng Cân Khỏe Mạnh</td>
+                                <td class="py-4 px-6 text-sm text-gray-700 font-medium">Năng lượng (Kcal), Chất béo (Lipid), đặc biệt là MCTs, OPO, Đạm (Protein)</td>
+                                <td class="py-4 px-6 text-sm text-gray-700 font-medium">Chuẩn: 66-68 Kcal/100ml. Cao năng lượng: 70-85 Kcal/100ml.</td>
+                            </tr>
+                            <tr>
+                                <td class="py-4 px-6 font-bold text-gray-800">3. Phát Triển Trí Não & Thị Giác</td>
+                                <td class="py-4 px-6 text-sm text-gray-700 font-medium">DHA, ARA, Lutein, Choline, Taurine, Sắt</td>
+                                <td class="py-4 px-6 text-sm text-gray-700 font-medium">DHA: 17 mg/100kcal. Tỉ lệ ARA:DHA là 1:1 hoặc 2:1.</td>
+                            </tr>
+                            <tr>
+                                <td class="py-4 px-6 font-bold text-gray-800">4. Tăng Cường Miễn Dịch</td>
+                                <td class="py-4 px-6 text-sm text-gray-700 font-medium">HMO (2'-FL...), Probiotics/Prebiotics (Synbiotics), Nucleotides, Kẽm (Zn), Selen (Se)</td>
+                                <td class="py-4 px-6 text-sm text-gray-700 font-medium">HMO: ~0.2 - 1.5 g/L. Vitamin D cần bổ sung ngoài 400 IU/ngày.</td>
+                            </tr>
+                            <tr class="bg-red-50/50">
+                                <td class="py-4 px-6 font-bold text-red-700">5. Nguy Cơ Dị Ứng (Phòng Ngừa)</td>
+                                <td class="py-4 px-6 text-sm text-red-700 font-medium">Đạm Thủy Phân Một Phần (pHP) (Sữa có chữ "HA", "Gentle", "Comfort")</td>
+                                <td class="py-4 px-6 text-sm text-red-700 font-medium">100% đạm là Whey đã được <strong>"cắt nhỏ"</strong>.</td>
+                            </tr>
+                            <tr class="bg-red-50/50">
+                                <td class="py-4 px-6 font-bold text-red-700">6. Bất Dung Nạp Lactose (Tiêu chảy)</td>
+                                <td class="py-4 px-6 text-sm text-red-700 font-medium">Lactose-Free (Không chứa Lactose)</td>
+                                <td class="py-4 px-6 text-sm text-red-700 font-medium">Lactose = <strong>0 g/100ml</strong>. Đường được thay bằng Glucose-Syrup.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="gradient-footer-bg mt-24 py-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-white">
+            <h2 class="text-3xl md:text-4xl font-extrabold mb-6 text-white drop-shadow-lg">TẦM NHÌN LỘ TRÌNH DINH DƯỠNG</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-10">
+                <div class="bg-white/20 p-8 rounded-2xl shadow-lg">
+                    <h3 class="text-2xl font-bold mb-3 text-white">Giai Đoạn 1: 0-6 Tháng</h3>
+                    <p class="font-bold text-xl mb-3 text-yellow-100">GIAI ĐOẠN VÀNG CỦA DINH DƯỠNG LỎNG</p>
+                    <p class="text-base opacity-95">Hệ tiêu hóa của bé chỉ xử lý được <strong>100% sữa</strong> (mẹ hoặc sữa công thức). Mục tiêu của tư vấn là <strong>"Thu hút"</strong> (Recruit) và xây dựng lòng tin tuyệt đối.</p>
+                </div>
+                <div class="bg-white/20 p-8 rounded-2xl shadow-lg">
+                    <h3 class="text-2xl font-bold mb-3 text-white">Giai Đoạn 2: 6-12+ Tháng</h3>
+                    <p class="font-bold text-xl mb-3 text-yellow-100">GIAI ĐOẠN CHUYỂN ĐỔI (SỮA + ĂN DẶM)</p>
+                    <p class="text-base opacity-95">Sữa vẫn là nguồn dinh dưỡng chính (<strong>60-70% calo</strong>). Ăn dặm là để <strong>"Bổ sung Vi Chất"</strong> (đặc biệt là Sắt) và <strong>"Tập Kỹ Năng"</strong>. Mục tiêu là <strong>"Giữ chân"</strong> (Retain) khách hàng.</p>
+                </div>
+            </div>
+            <p class="text-xs mt-10 opacity-80 font-light">Infographic được phát triển dựa trên tài liệu <strong>"Nền Tảng Khoa Học Dinh Dưỡng Sơ Sinh (0-6 Tháng)"</strong>.</p>
+        </div>
+    </footer>
+
+    <div id="popupOverlay" class="popup-overlay" onclick="overlayClickHandler(event)"></div>
+
+    <script>
+        (function() {
+            
+            const tooltipTitleCallback = (tooltipItems) => {
+                const item = tooltipItems[0];
+                let label = item.chart.data.labels[item.dataIndex];
+                if (Array.isArray(label)) {
+                    return label.join(' ');
+                } else {
+                    return label;
+                }
+            };
+            
+            const defaultChartOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            font: {
+                                family: "'Inter', sans-serif",
+                                size: 13,
+                                weight: '500'
+                            },
+                            color: '#4A4A4A'
+                        }
+                    },
+                    tooltip: {
+                        enabled: true,
+                        callbacks: {
+                            title: tooltipTitleCallback
+                        },
+                        bodyFont: {
+                            family: "'Inter', sans-serif",
+                            size: 13
+                        },
+                        titleFont: {
+                            family: "'Inter', sans-serif",
+                            weight: 'bold',
+                            size: 14
+                        },
+                        backgroundColor: 'rgba(0,0,0,0.85)',
+                        titleColor: '#FFFFFF',
+                        bodyColor: '#FFFFFF',
+                        borderColor: '#E63946', /* Red-pink border */
+                        borderWidth: 2,
+                        cornerRadius: 10,
+                        padding: 12
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: {
+                            font: {
+                                family: "'Inter', sans-serif",
+                                size: 12,
+                                weight: '500'
+                            },
+                            color: '#555555'
+                        },
+                        grid: {
+                            display: false
+                        },
+                        border: {
+                            display: false
+                        }
+                    },
+                    y: {
+                        ticks: {
+                            font: {
+                                family: "'Inter', sans-serif",
+                                size: 12,
+                                weight: '500'
+                            },
+                            color: '#555555'
+                        },
+                        beginAtZero: true,
+                        grid: {
+                            color: '#F0F0F0',
+                            drawBorder: false
+                        },
+                        border: {
+                            display: false
+                        }
+                    }
+                }
+            };
+
+            const chartColors = {
+                redPinkMain: '#E63946',
+                redPinkLight: '#F06292', 
+                redPinkDark: '#D82C3A', 
+                greenAccent: '#4CAF50',
+                yellowAccent: '#FBC02D'
+            };
+            
+            // Foremilk vs Hindmilk Chart
+            const foremilkCtx = document.getElementById('foremilkHindmilkChart').getContext('2d');
+            const foremilkChart = new Chart(foremilkCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Nước (Giải khát)', 'Đường (Năng lượng nhanh)', 'Chất Béo (Tăng cân)'],
+                    datasets: [
+                        {
+                            label: 'Sữa Đầu Cữ (Foremilk)',
+                            data: [90, 80, 20],
+                            backgroundColor: chartColors.redPinkLight + 'D0', /* Lighter pink-red with transparency */
+                            borderColor: chartColors.redPinkLight,
+                            borderWidth: 1.5,
+                            borderRadius: 10 
+                        },
+                        {
+                            label: 'Sữa Cuối Cữ (Hindmilk)',
+                            data: [70, 75, 80],
+                            backgroundColor: chartColors.redPinkDark + 'D0', /* Darker pink-red with transparency */
+                            borderColor: chartColors.redPinkDark,
+                            borderWidth: 1.5,
+                            borderRadius: 10
+                        }
+                    ]
+                },
+                options: {
+                    ...defaultChartOptions,
+                    scales: {
+                        y: {
+                            ...defaultChartOptions.scales.y,
+                            title: {
+                                display: true,
+                                text: 'Tỉ trọng tương đối (%)',
+                                color: '#555555',
+                                font: { family: "'Inter', sans-serif", weight: '600', size: 13 }
+                            }
+                        }
+                    },
+                    plugins: {
+                        ...defaultChartOptions.plugins,
+                        tooltip: {
+                           ...defaultChartOptions.plugins.tooltip,
+                           callbacks: {
+                               ...defaultChartOptions.plugins.tooltip.callbacks,
+                               title: (tooltipItems) => tooltipItems[0].label
+                           }
+                        }
+                    }
+                }
+            });
+
+            // Milk Stages Chart
+            const stagesCtx = document.getElementById('milkStagesChart').getContext('2d');
+            const originalLabels = ['Sữa Non', 'Sữa Chuyển Tiếp', 'Sữa Vĩnh Viễn', ['Sữa Giai Đoạn', 'Kéo Dài']];
+            const stagesChart = new Chart(stagesCtx, {
+                type: 'line',
+                data: {
+                    labels: originalLabels,
+                    datasets: [
+                        {
+                            label: 'Kháng Thể (IgA)',
+                            data: [100, 30, 20, 40],
+                            backgroundColor: chartColors.greenAccent + '60', 
+                            borderColor: chartColors.greenAccent,
+                            fill: true,
+                            tension: 0.4, 
+                            pointBackgroundColor: chartColors.greenAccent,
+                            pointBorderColor: '#fff',
+                            pointBorderWidth: 2,
+                            pointRadius: 6,
+                            pointHoverRadius: 8
+                        },
+                        {
+                            label: 'Đạm (Protein)',
+                            data: [80, 50, 30, 40],
+                            backgroundColor: chartColors.redPinkMain + '60', 
+                            borderColor: chartColors.redPinkMain,
+                            fill: true,
+                            tension: 0.4,
+                            pointBackgroundColor: chartColors.redPinkMain,
+                            pointBorderColor: '#fff',
+                            pointBorderWidth: 2,
+                            pointRadius: 6,
+                            pointHoverRadius: 8
+                        },
+                        {
+                            label: 'Chất Béo (Lipid)',
+                            data: [20, 60, 70, 80],
+                            backgroundColor: chartColors.yellowAccent + '60', 
+                            borderColor: chartColors.yellowAccent,
+                            fill: true,
+                            tension: 0.4,
+                            pointBackgroundColor: chartColors.yellowAccent,
+                            pointBorderColor: '#fff',
+                            pointBorderWidth: 2,
+                            pointRadius: 6,
+                            pointHoverRadius: 8
+                        },
+                        {
+                            label: 'Đường (Lactose)',
+                            data: [40, 80, 85, 70],
+                            backgroundColor: chartColors.redPinkLight + '60', 
+                            borderColor: chartColors.redPinkLight,
+                            fill: true,
+                            tension: 0.4,
+                            pointBackgroundColor: chartColors.redPinkLight,
+                            pointBorderColor: '#fff',
+                            pointBorderWidth: 2,
+                            pointRadius: 6,
+                            pointHoverRadius: 8
+                        }
+                    ]
+                },
+                options: {
+                    ...defaultChartOptions,
+                    scales: {
+                        y: {
+                            ...defaultChartOptions.scales.y,
+                            title: {
+                                display: true,
+                                text: 'Nồng độ tương đối (%)',
+                                color: '#555555',
+                                font: { family: "'Inter', sans-serif", weight: '600', size: 13 }
+                            },
+                            stacked: false 
+                        },
+                        x: {
+                           ...defaultChartOptions.scales.x,
+                           ticks: {
+                               ...defaultChartOptions.scales.x.ticks,
+                               callback: function(value, index) {
+                                   const label = this.getLabelForValue(value);
+                                   return Array.isArray(label) ? label : label.split(' ');
+                               }
+                           }
+                        }
+                    },
+                    plugins: {
+                        ...defaultChartOptions.plugins,
+                        tooltip: {
+                           ...defaultChartOptions.plugins.tooltip,
+                           mode: 'index',
+                           intersect: false
+                        }
+                    }
+                }
+            });
+
+            // Pop-up logic
+            function showPopup(popupId, cardElement) {
+                // SỬA: Thêm cardElement vào hàm
+                document.getElementById(popupId).classList.add('active');
+                document.getElementById('popupOverlay').classList.add('active');
+                document.body.style.overflow = 'hidden'; // Prevent scrolling background
+                
+                // THÊM MỚI: Thêm class vào thẻ cha để vô hiệu hóa hover
+                if (cardElement) {
+                    cardElement.classList.add('popup-active');
+                    // Nếu thẻ cha là 'flow-branch', tìm thẻ cha gần nhất
+                    let parentCard = cardElement.closest('.card, .flow-branch');
+                    if (parentCard) {
+                        parentCard.classList.add('popup-active');
+                    }
+                }
+            }
+
+            // MỚI: Hàm xử lý click trên nút đóng
+            function hidePopupHandler(event, popupId) {
+                event.stopPropagation(); // Ngăn sự kiện nổi bọt LÊN TRÊN HẾT
+                
+                const cardElement = event.currentTarget.closest('.card, .flow-branch');
+                hidePopup(popupId, cardElement);
+            }
+            
+            // MỚI: Hàm xử lý click trên nền pop-up
+            function popupClickHandler(event) {
+                event.stopPropagation(); // Ngăn sự kiện click vào pop-up nổi bọt ra thẻ cha
+            }
+
+            // MỚI: Hàm xử lý click trên overlay
+            function overlayClickHandler(event) {
+                event.stopPropagation(); // Ngăn sự kiện nổi bọt
+                hideAllPopups(); // Gọi hàm đóng
+            }
+
+            function hidePopup(popupId, cardElement) {
+                // SỬA: Thêm cardElement vào hàm
+                document.getElementById(popupId).classList.remove('active');
+                document.getElementById('popupOverlay').classList.remove('active');
+                document.body.style.overflow = ''; // Restore scrolling
+                
+                // THÊM MỚI: Xóa class khỏi thẻ cha để kích hoạt lại hover
+                // Phải tìm tất cả các thẻ .popup-active và xóa, vì `this` có thể không được truyền đúng
+                document.querySelectorAll('.popup-active').forEach(el => {
+                    el.classList.remove('popup-active');
+                });
+            }
+
+            function hideAllPopups() {
+                document.querySelectorAll('.popup-content').forEach(popup => {
+                    popup.classList.remove('active');
+                });
+                document.getElementById('popupOverlay').classList.remove('active');
+                document.body.style.overflow = '';
+                
+                // THÊM MỚI: Xóa tất cả các class .popup-active
+                document.querySelectorAll('.popup-active').forEach(el => {
+                    el.classList.remove('popup-active');
+                });
+            }
+
+            // Make showPopup and hidePopup globally accessible
+            window.showPopup = showPopup;
+            // SỬA: Thêm các hàm mới vào window
+            window.hidePopupHandler = hidePopupHandler;
+            window.popupClickHandler = popupClickHandler;
+            window.overlayClickHandler = overlayClickHandler; // THÊM MỚI
+            window.hidePopup = hidePopup;
+            window.hideAllPopups = hideAllPopups;
+
+        })();
+    </script>
+</body>
+</html>
+
